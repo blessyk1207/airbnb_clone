@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  GUEST
+  HOST
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(GUEST)
+  createdAt    DateTime @default(now())
+
+  properties Property[]
+  bookings   Booking[]
+  reviews    Review[]
+  wishlists  Wishlist[]
+}
+
+model Property {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  location    String
+  price       Decimal  @db.Decimal(10, 2)
+  guests      Int
+  bedrooms    Int
+  bathrooms   Int
+  images      String[]
+  latitude    Float?
+  longitude   Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  hostId    String
+  host      User       @relation(fields: [hostId], references: [id])
+  bookings  Booking[]
+  reviews   Review[]
+  wishlists Wishlist[]
+}
+
+model Booking {
+  id         String        @id @default(cuid())
+  checkIn    DateTime      @db.Timestamptz(3)
+  checkOut   DateTime      @db.Timestamptz(3)
+  guests     Int
+  totalPrice Decimal       @db.Decimal(10, 2)
+  status     BookingStatus @default(PENDING)
+  createdAt  DateTime      @default(now())
+
+  guestId    String
+  propertyId String
+
+  guest    User     @relation(fields: [guestId], references: [id])
+  property Property @relation(fields: [propertyId], references: [id])
+
+  @@index([propertyId, checkIn, checkOut])
+  @@index([guestId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  userId     String
+  propertyId String
+
+  user     User     @relation(fields: [userId], references: [id])
+  property Property @relation(fields: [propertyId], references: [id])
+
+  @@unique([userId, propertyId])
+}
+
+model Wishlist {
+  id         String @id @default(cuid())
+  userId     String
+  propertyId String
+
+  user     User     @relation(fields: [userId], references: [id])
+  property Property @relation(fields: [propertyId], references: [id])
+
+  @@unique([userId, propertyId])
+}

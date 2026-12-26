@@ -1,69 +1,194 @@
-import Image from "next/image";
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { Search, Menu, UserCircle, Heart, Star } from "lucide-react";
+import Link from "next/link";
+
+interface Property {
+  id: string;
+  title: string;
+  description: string;
+  location: string;
+  price: string | number;
+  guests: number;
+  bedrooms: number;
+  bathrooms: number;
+  images: string[];
+}
 
 export default function Home() {
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function fetchProperties() {
+      try {
+        const response = await fetch("/api/properties");
+
+        if (!response.ok) {
+          throw new Error("Failed to load properties");
+        }
+
+        const data = await response.json();
+        setProperties(data.properties);
+      } catch (err) {
+        setError("Unable to load properties.");
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchProperties();
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="min-h-screen bg-white text-neutral-900">
+
+      {/* Navbar */}
+      <nav className="sticky top-0 z-50 flex items-center justify-between border-b bg-white px-8 py-5">
+
+        <h1 className="text-2xl font-bold text-rose-500">
+          airbnb
+        </h1>
+
+        <div className="hidden md:flex items-center gap-6 rounded-full border px-6 py-3 shadow-sm">
+          <span>Anywhere</span>
+          <span className="border-l pl-4">Any week</span>
+          <span className="border-l pl-4 text-gray-400">
+            Add guests
+          </span>
+          <button className="rounded-full bg-rose-500 p-2 text-white">
+            <Search size={18} />
+          </button>
+        </div>
+
+        <div className="flex items-center gap-4">
+          <button className="text-sm font-medium">
+            Airbnb your home
+          </button>
+
+          <button className="flex items-center gap-2 rounded-full border p-2">
+            <Menu size={18} />
+            <UserCircle size={24} />
+          </button>
+        </div>
+      </nav>
+
+      {/* Categories */}
+      <section className="flex gap-10 overflow-x-auto px-8 py-6">
+        {[
+          "Amazing views",
+          "Beachfront",
+          "Cabins",
+          "Design",
+          "Countryside",
+          "Luxury",
+        ].map((category) => (
+          <div
+            key={category}
+            className="cursor-pointer whitespace-nowrap border-b-2 border-transparent pb-2 text-sm text-gray-500 hover:border-black hover:text-black"
+          >
+            {category}
+          </div>
+        ))}
+      </section>
+
+      {/* Property listings */}
+      <section className="grid grid-cols-1 gap-8 px-8 pb-12 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+
+        {loading && (
+          <p className="col-span-full text-center text-gray-500">
+            Loading properties...
           </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        )}
+
+        {!loading && error && (
+          <p className="col-span-full text-center text-red-500">
+            {error}
+          </p>
+        )}
+
+        {!loading && !error && properties.length === 0 && (
+          <p className="col-span-full py-16 text-center text-gray-500">
+            No properties available yet. Be the first to host!
+          </p>
+        )}
+
+        {!loading && !error && properties.map((property) => (
+          <Link
+            href={`/properties/${property.id}`}
+            key={property.id}
+            className="group block cursor-pointer"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            <div className="relative aspect-square overflow-hidden rounded-xl bg-gray-100">
+              {property.images.length > 0 ? (
+                <div className="flex h-full gap-2 overflow-x-auto">
+                  {property.images.map((image, index) => (
+                    <img
+                      key={index}
+                      src={image}
+                      alt={`${property.title} ${index + 1}`}
+                      className="h-full min-w-full object-cover"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="flex h-full items-center justify-center text-gray-400">
+                  No image available
+                </div>
+              )}
+
+              <button
+  onClick={async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    await fetch("/api/wishlist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ propertyId: property.id }),
+    });
+  }}
+  aria-label="Save property"
+  className="absolute right-3 top-3 text-white"
+>
+  <Heart />
+</button>
+            </div>
+
+            <div className="mt-3 flex justify-between gap-2">
+              <h2 className="font-semibold">
+                {property.location}
+              </h2>
+
+              <div className="flex items-center gap-1 text-sm">
+                <Star size={14} fill="black" />
+                New
+              </div>
+            </div>
+
+            <p className="mt-1 text-sm text-gray-500">
+              {property.title}
+            </p>
+
+            <p className="mt-1 text-sm text-gray-500">
+              {property.guests} guests · {property.bedrooms} bedrooms
+            </p>
+
+            <p className="mt-2 text-sm">
+              <strong>
+                ₹{Number(property.price).toLocaleString("en-IN")}
+              </strong>{" "}
+              night
+            </p>
+
+          </Link>
+        ))}
+
+      </section>
+    </main>
   );
 }
